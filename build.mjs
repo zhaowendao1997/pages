@@ -65,8 +65,17 @@ function extractInlinePins(markdown) {
   return pins;
 }
 
+function extractInlineStars(markdown) {
+  const stars = new Map();
+  const re = /!\[[^\]]*\]\(\s*([^)\s]+)(?:\s+"[^"]*")?\s*\)\s*\{star:(\d+)\}/gi;
+  for (const match of String(markdown).matchAll(re)) {
+    stars.set(basename(match[1]), Math.min(5, Math.max(0, Number(match[2]))));
+  }
+  return stars;
+}
+
 function stripInlinePins(markdown) {
-  return String(markdown).replace(/\s*\{pin:(?:top|bottom)\}\s*$/gim, '');
+  return String(markdown).replace(/\s*\{(?:pin:(?:top|bottom)|star:\d+)\}\s*$/gim, '');
 }
 
 async function loadPosts() {
@@ -130,6 +139,7 @@ async function loadAlbums() {
   for (const file of files) {
     const { data, body: rawBody } = await readMarkdown(join(dir, file));
     const inlinePins = extractInlinePins(rawBody);
+    const inlineStars = extractInlineStars(rawBody);
     const body = stripInlinePins(rawBody);
     const slug = basename(file, '.md');
     let images = extractImages(body)
@@ -152,6 +162,7 @@ async function loadAlbums() {
       return {
         ...image,
         name: basename(image.src),
+        star: inlineStars.get(basename(image.src)) || 0,
         width: size?.width || null,
         height: size?.height || null,
         full: fullSize ? fullSrc : originalSize ? originalSrc : image.src,
@@ -166,7 +177,19 @@ async function loadAlbums() {
       };
     });
 
-    if (String(data.sort || '').toLowerCase() !== 'manual') {
+    const sortMode = String(data.sort || '').toLowerCase();
+    if (sortMode === 'star') {
+      images.sort((a, b) => {
+        const byStar = b.star - a.star;
+        if (byStar) return byStar;
+        const aDate = a.exif?.date || '';
+        const bDate = b.exif?.date || '';
+        if (aDate && bDate && aDate !== bDate) return aDate.localeCompare(bDate);
+        if (aDate && !bDate) return -1;
+        if (!aDate && bDate) return 1;
+        return a.name.localeCompare(b.name, 'zh', { numeric: true, sensitivity: 'base' });
+      });
+    } else if (sortMode !== 'manual') {
       images.sort((a, b) => {
         const aDate = a.exif?.date || '';
         const bDate = b.exif?.date || '';
@@ -206,6 +229,9 @@ async function loadAlbums() {
       path: `/photos/${slug}/`,
       url: u(`/photos/${slug}/`),
       title: String(data.title || slug),
+      subtitle: data.subtitle ? String(data.subtitle) : '',
+      pinned: Boolean(data.pinned),
+      sort: sortMode,
       date: dateParts(data.date),
       location: data.location ? String(data.location) : '',
       camera: data.camera ? String(data.camera) : '',
@@ -221,7 +247,9 @@ async function loadAlbums() {
     });
   }
 
-  albums.sort((a, b) => b.date.iso.localeCompare(a.date.iso));
+  albums.sort((a, b) =>
+    Number(b.pinned) - Number(a.pinned) || b.date.iso.localeCompare(a.date.iso)
+  );
   return albums;
 }
 

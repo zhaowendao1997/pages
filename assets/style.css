@@ -1084,10 +1084,43 @@ body.filia-open {
   background: var(--sunk);
 }
 
+.album-item__empty {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sunk);
+  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 0.08em;
+}
+
 .album-item h2 {
   font-size: 16px;
   font-weight: 500;
   margin: 8px 0 2px;
+}
+
+.album-item .album-subtitle {
+  margin: 0 0 2px;
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.page-head .album-subtitle {
+  margin: -2px 0 8px;
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--accent);
+}
+
+.album-empty {
+  margin: 26px 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .album-item p {
